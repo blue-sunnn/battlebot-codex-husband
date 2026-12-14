@@ -18,11 +18,9 @@ const uint32_t FORGET_HOLD_MS = 2000;  // hold BOOT this long to forget the pair
 // ---------- Pins (approved map) ----------
 struct Motor { uint8_t in1, in2; int8_t dir; };  // dir: flip to -1 if the motor runs backwards
 const Motor LEFT  = {25, 26, 1};
-const Motor RIGHT = {32, 33, 1};
+const Motor RIGHT = {27, 33, 1};
 const uint8_t SERVO_PIN = 18;
 const uint8_t SERVO_CH = 0;  // LEDC channel 0 (timer 0); analogWrite uses channels 15 and down
-const uint8_t LED_ROBOT = 22;
-const uint8_t LED_BT = 23;
 const uint8_t BOOT_BTN = 0;  // DevKit BOOT button, LOW when pressed
 
 // ---------- State ----------
@@ -34,15 +32,11 @@ bool paired = false;
 uint32_t flipUntilMs = 0;
 bool prevA = false;
 
-void blink(uint8_t pin, uint32_t periodMs) { digitalWrite(pin, (millis() / (periodMs / 2)) % 2); }
-
 void setup() {
   // Safe state first: motors coast, no servo pulses.
   ledcSetup(SERVO_CH, 50, 16);
   ledcAttachPin(SERVO_PIN, SERVO_CH);
   allOff();
-  pinMode(LED_ROBOT, OUTPUT);
-  pinMode(LED_BT, OUTPUT);
   pinMode(BOOT_BTN, INPUT_PULLUP);
 
   Serial.begin(115200);
@@ -77,9 +71,6 @@ void loop() {
     analogStick();
     setServo(flipperUs(now));
   }
-
-  if (active) digitalWrite(LED_BT, HIGH); else blink(LED_BT, 500);
-  if (linkOk) digitalWrite(LED_ROBOT, HIGH); else blink(LED_ROBOT, 2000);
 
   delay(5);  // let the Bluetooth task run
 }

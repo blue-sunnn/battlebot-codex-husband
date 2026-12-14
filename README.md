@@ -26,13 +26,11 @@ The robot is driven with an Xbox One controller over Bluetooth and has two drive
 | Wheels | Rubber wheel covers | Drive |
 | Screws | M2–M5 kit | Assembly |
 | Remote | Xbox One controller with Bluetooth (model 1708 or newer) | Control |
-| 2 × LED | | Robot status, Bluetooth status |
 
 ### Still needed
 
 | Part | Use |
 |---|---|
-| 2 × LED resistor, about 220–330 Ω (check your LEDs) | One in series with each LED |
 | Second XL4016 buck converter | Servo supply (7.4 V) |
 
 **Check before use:** the power switch is rated 12 V DC, but a full 4S pack is 16.8 V. A DC switch run above its voltage rating can arc when switched off under load. Look for one rated at least 24 V DC.
@@ -52,20 +50,17 @@ The robot is driven with an Xbox One controller over Bluetooth and has two drive
 | Function | IN1 | IN2 |
 |---|---|---|
 | Left drive (DRV8871 #1) | GPIO 25 | GPIO 26 |
-| Right drive (DRV8871 #2) | GPIO 32 | GPIO 33 |
+| Right drive (DRV8871 #2) | GPIO 27 | GPIO 33 |
 
 | Other | GPIO |
 |---|---|
 | Flipper servo signal | 18 |
-| Robot status LED | 22 |
-| Bluetooth status LED | 23 |
 
 - The DRV8871 has built-in pull-downs on IN1/IN2, so the wheels coast while the ESP32 boots or resets. No external resistors needed.
 - The DRV8871 has no logic supply pin: it runs from VM (battery). Its logic inputs accept 3.3 V.
 - Share GND between the ESP32, both drivers, both bucks and the servo.
 - **Set each XL4016 with a multimeter before connecting anything to it:** #1 to 5.0 V (ESP32 VIN), #2 to 7.4 V (servo red wire). They are adjustable and may ship set much higher.
 - Never power the servo from the ESP32's 5 V or straight from the battery. A stalled servo can pull 3 A or more, which is why it has its own buck.
-- Each LED: GPIO → resistor → LED → GND.
 - 1000 µF capacitor (rated ≥ 25 V): across VM / GND at the driver power input, short leads, observe polarity. Use the second one at the servo buck output.
 - 0.1 µF ceramic capacitor: soldered across the two terminals of each wheel motor to cut electrical noise (you need 2).
 - Wheel motors are 12 V on a 4S pack: the firmware caps drive PWM at `DRIVE_MAX` = 182/255 (≈ 12 V at full charge).
@@ -79,13 +74,6 @@ The robot is driven with an Xbox One controller over Bluetooth and has two drive
 | RB (hold) | Flipper arm up; release = back to rest |
 | A (press) | Auto flip: arm up for 0.5 s, then back to rest |
 | DevKit **BOOT** button, hold 2 s | Forget the paired controller and accept a new one |
-
-## LEDs
-
-| LED | Blinking | Solid |
-|---|---|---|
-| Bluetooth (GPIO 23) | Waiting for controller | Controller connected |
-| Robot (GPIO 22) | Idle / fail-safe, motors off | Driving enabled |
 
 ## Safety behaviour
 
@@ -114,7 +102,7 @@ All code is in `controller/`, one Arduino sketch split into tabs:
 
 | File | Contents |
 |---|---|
-| `controller.ino` | Tunables, pin map, shared state, `setup()`, `loop()` with fail-safe and LEDs |
+| `controller.ino` | Tunables, pin map, shared state, `setup()`, `loop()` with fail-safe |
 | `bluetooth.ino` | Connect/disconnect, first-paired-only, BOOT-button forget |
 | `motorHandle.ino` | `setMotor()` / `setServo()` / `allOff()`: the only code that touches motor and servo pins |
 | `movement.ino` | `arcadeDrive()` mixing |
@@ -144,7 +132,7 @@ To find the servo angles safely: start with the arm horn **off** the servo, try 
 
 Wheels off the ground, flipper arm locked or detached:
 
-1. Power on with the controller off: motors off, servo limp, both LEDs blinking.
+1. Power on with the controller off: motors off, servo limp.
 2. Connect the controller: sticks neutral means no movement. The servo moves to rest.
 3. Drive directions correct (fix with `dir`).
 4. RB and A flip work as expected. The arm must not stall (buzz) at either end.
