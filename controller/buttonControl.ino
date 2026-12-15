@@ -1,10 +1,10 @@
-// Flipper servo: hold RB = arm up, release = back to rest. Press A = auto flip
-// (arm up for FLIP_MS, then rest). Returns the servo pulse width in microseconds.
+// Flipper servo: RT sets the arm height proportionally (released = rest, full press = up).
+// After a (re)connect the arm stays at rest until RT has been released once.
+// Returns the servo pulse width in microseconds.
 
-int flipperUs(uint32_t now) {
-  bool a = active->a();
-  if (a && !prevA) flipUntilMs = now + FLIP_MS;
-  prevA = a;
-  bool flipping = (int32_t)(flipUntilMs - now) > 0;
-  return (active->r1() || flipping) ? SERVO_UP_US : SERVO_REST_US;
+int flipperUs() {
+  int rt = constrain(active->throttle(), 0, 1023);  // Bluepad32: RT is 0..1023
+  if (rt < TRIGGER_DEADZONE) rtReleased = true;
+  if (!rtReleased || rt < TRIGGER_DEADZONE) return SERVO_REST_US;
+  return map(rt, 0, 1023, SERVO_REST_US, SERVO_UP_US);
 }

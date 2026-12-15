@@ -72,8 +72,7 @@ The robot is driven with an Xbox One controller over Bluetooth and has two drive
 | Input | Action |
 |---|---|
 | Left stick | Arcade drive: up/down = forward/back, left/right = turn |
-| RB (hold) | Flipper arm up; release = back to rest |
-| A (press) | Auto flip: arm up for 0.5 s, then back to rest |
+| RT (analog) | Flipper arm height: light press = a little, full press = all the way up; release = back to rest. After a reconnect, release RT once before the arm moves |
 | DevKit **BOOT** button, hold 2 s | Forget the paired controller and accept a new one |
 
 ## Safety behaviour
@@ -108,7 +107,7 @@ All code is in `controller/`, one Arduino sketch split into tabs:
 | `motorHandle.ino` | `setMotor()` / `setServo()` / `allOff()`: the only code that touches motor and servo pins |
 | `movement.ino` | `arcadeDrive()` mixing |
 | `padControl.ino` | Stick deadzone, `analogStick()` |
-| `buttonControl.ino` | Flipper: RB hold, A auto flip |
+| `buttonControl.ino` | Flipper: proportional on RT |
 
 ### Tuning
 
@@ -121,7 +120,7 @@ All tunables are at the top of `controller.ino`:
 | `DRIVE_MAX` | 182 | Wheel PWM cap, 0–255 (≈ 12 V from a full 4S pack) |
 | `SERVO_REST_US` | 1000 | Servo pulse (µs) for arm down. Placeholder: tune on the bench |
 | `SERVO_UP_US` | 2000 | Servo pulse (µs) for arm up. Keep it short of any hard stop or the servo stalls and heats |
-| `FLIP_MS` | 500 | Auto flip: how long the arm is commanded up |
+| `TRIGGER_DEADZONE` | 30 | RT below this (of 0..1023) counts as released |
 | `SERVO_RELEASE_MS` | 500 | After link loss: hold rest this long, then stop pulses |
 | `FORGET_HOLD_MS` | 2000 | BOOT hold time to forget the controller |
 
@@ -136,8 +135,8 @@ Wheels off the ground, flipper arm locked or detached:
 1. Power on with the controller off: motors off, servo limp.
 2. Connect the controller: sticks neutral means no movement. The servo moves to rest.
 3. Drive directions correct (fix with `dir`).
-4. RB and A flip work as expected. The arm must not stall (buzz) at either end.
-5. **Fail-safe:** turn the controller off while driving with RB held. Wheels must stop and the arm return to rest, all in under 2 s; time it. Then check what the servo does once pulses stop (limp or holds).
+4. RT raises the arm in proportion to the press, and releasing it returns the arm to rest. The arm must not stall (buzz) at either end. Hold RT, turn the controller off and on: the arm stays at rest until RT is released once.
+5. **Fail-safe:** turn the controller off while driving with RT held. Wheels must stop and the arm return to rest, all in under 2 s; time it. Then check what the servo does once pulses stop (limp or holds).
 6. Hold the stick at full forward without moving it for 3 s. If the wheels stop, the controller only sends data on change and the fail-safe needs rework.
 7. Reset the ESP32 while motors run: outputs must go off.
 8. Master Power Switch cuts all power.
