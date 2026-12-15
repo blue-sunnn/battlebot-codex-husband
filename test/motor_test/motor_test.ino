@@ -15,7 +15,7 @@ const int SPEED_MAX = 182;     // same cap as controller/: ~12 V from a full 4S 
 const int SPEED_STEP = 10;
 const uint32_t RUN_MS = 1000;
 
-int speed = 60;                // starts low (~4 V). If a motor only hums, press + a few times
+int speed = SPEED_MAX;         // starts at the cap (~12 V on a full battery). Press - to slow down
 bool running = false;
 uint32_t startMs = 0;
 
