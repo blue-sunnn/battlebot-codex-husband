@@ -3,7 +3,8 @@
 Firmware for a 1.5 kg combat robot built for **Robot Battle Arena 2026** (16–17 Dec 2026).
 The robot is driven with an Xbox One controller over Bluetooth and has two drive motors plus a lifter/flipper arm.
 
-> **Status:** compiles, not yet bench-tested on the robot. Run the [bench test](#bench-test) before trusting it.
+> **Status (15 Dec 2026):** compiles, not yet bench-tested on the robot. Run the [bench test](#bench-test) before trusting it.
+> Picking this up in a new session (person or Claude)? Read [Handoff notes](#handoff-notes-for-the-next-session) first.
 
 ## Hardware
 
@@ -141,7 +142,51 @@ Wheels off the ground, flipper arm locked or detached:
 7. Reset the ESP32 while motors run: outputs must go off.
 8. Master Power Switch cuts all power.
 
+## Bench test sketches (`test/`)
+
+Standalone sketches for first power-up. Upload one at a time (same board as above), open Serial Monitor at 115200, type a letter and press Enter. They have **no wireless control and no link-loss fail-safe**: bench use only, and upload `controller/` again before driving.
+
+| Sketch | What it does | Keys |
+|---|---|---|
+| `test/hello` | Prints `hello N` every 0.5 s; motors and servo off. Checks the USB serial link | none |
+| `test/motor_test` | Runs one wheel for 1 s at 182/255 (≈ 12 V on a full pack), then stops | `q`/`a` left fwd/rev, `w`/`s` right fwd/rev, `+`/`-` speed, other = stop |
+| `test/servo_test` | Steps the flipper servo to find `SERVO_REST_US` / `SERVO_UP_US`; first move is a jump. Pulses stop after 2 s | `c` centre 1500 µs, `+`/`-` 10 µs, `]`/`[` 50 µs, other = off |
+
 ## Known limitations
 
 - No soft start / ramping on drive. The servo moves at full speed.
 - PWM runs at the default ~1 kHz, so the motors may whine.
+
+## Handoff notes for the next session
+
+Work moved to another laptop on 15 Dec 2026, the day before the competition. The latest work is on branch **`add-bench-tests`** (not merged into `main`).
+
+### Where things stand
+
+- `controller/` firmware compiles; never run on the robot yet.
+- `test/` sketches compile; none confirmed working on the robot yet.
+- **Open problem: no serial output from the ESP32 on the old Mac.** Uploads worked sometimes (sometimes `Failed to connect ... Invalid head of packet`), but Serial Monitor showed nothing and Arduino IDE froze; typing `q` in `motor_test` moved nothing. Checked so far:
+  - Board is healthy: 5 V pin 5.07 V, 3V3 3.22 V, EN 2.97 V, GPIO0 3.21 V, TX 3.22 V, chip warm. XL4016 #1 reads 5.07 V.
+  - `esptool chip_id` connects (ESP32-D0WD-V3 rev 3.1, 4 MB flash) and flash holds a valid bootloader, partition table and app.
+  - Yet a reset (software or the RST button) produced 0 bytes at 115200 and 74880, on both ports.
+  - That Mac had two drivers for the CP2102 USB chip (Apple's `cu.usbserial-0001` and the Silicon Labs `cu.SLAB_USBtoUART`), a known cause of this. A stuck Arduino `serial-monitor` process also held the port.
+  - `test/hello` was written to settle it but couldn't be uploaded on that Mac.
+- The board has buttons labelled **RST** (reset, = EN) and **BOOT** (GPIO0).
+
+### Next steps
+
+1. On the new laptop: upload `test/hello`, open Serial Monitor at 115200. If `hello N` lines appear, the old Mac's drivers were the problem.
+2. Upload `test/motor_test`; battery on, wheels off the ground, flipper locked. Check each wheel and direction (`q a w s`). Fix direction with `dir` in `controller/controller.ino`.
+3. Upload `test/servo_test` with the arm detached; find rest and up pulse widths and put them in `SERVO_REST_US` / `SERVO_UP_US`.
+4. Upload `controller/`, pair the controller, and run the full [bench test](#bench-test), including timing the fail-safe (< 2 s).
+
+### How the owner wants to work
+
+The owner's own instruction file (`.claude/rules/personal/instructions.md`) is not in git; ask them to copy it over. Until then:
+
+- **Ask before assuming.** Never invent pins, part details, voltages or library calls; ask in small batches, multiple choice where possible.
+- Keep changes small, say what changed and why, and don't add features that weren't asked for.
+- Claude writes code; **the owner compiles and uploads** in Arduino IDE (board "ESP32 Dev Module", esp32_bluepad32 4.0.4). Compiling with `arduino-cli` to check is fine.
+- Nothing moves on the robot unless the owner says so; bench work is with the wheels off the ground and the flipper locked.
+- After any control or safety change, remind the owner to run the bench test.
+- Competition rules the firmware must keep: stop drive **and** weapon within 2 s of losing the controller signal; wireless control only, nothing else may transmit; a hardware master power switch; the weapon needs a mechanical lock; 24 V max.
