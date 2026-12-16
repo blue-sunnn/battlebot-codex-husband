@@ -1,7 +1,7 @@
 // BattleBot firmware (v2, work in progress; controller/ is the last known-good version): classic ESP32 DevKit + Bluepad32 + 2x DRV8871 (wheels) + TD-8135MG servo (flipper)
 // Board: "ESP32 Dev Module" from the esp32_bluepad32 package. See CLAUDE.md Decisions.
 // Tabs: bluetooth (pairing, connect), motorHandle (motor + servo pins), movement (drive mixing),
-//       padControl (sticks), buttonControl (flipper on RT). RB = drive boost (movement). Right stick X = sharp turn (padControl).
+//       padControl (sticks), buttonControl (flipper on RT). RB = drive boost (movement). Right stick X = proportional turn (padControl).
 #include <Bluepad32.h>
 #include <Preferences.h>
 
@@ -9,7 +9,7 @@
 const int DEADZONE = 50;               // stick units, stick range is about -511..512
 const int DRIVE_MAX = 182;             // wheel PWM cap: 12 V motors on 4S, 182/255 x 16.8 V ~ 12 V
 // RB held = boost: wheel PWM cap goes to 255 (full battery voltage). See movement.
-const int RIGHT_TURN = 255;            // right stick turn strength (fixed, any push past DEADZONE). 255 = sharpest
+const int RIGHT_TURN = 255;            // right stick turn at full sideways push (proportional below that). 255 = sharpest
 const int SERVO_REST_US = 2300;        // flipper arm down (pulse width, us). Found with servo_test, Dec 2026
 const int SERVO_UP_US = 1700;          // flipper arm up. Found with servo_test; short of any hard stop
 const int TRIGGER_DEADZONE = 30;       // RT units (0..1023): below this counts as released
