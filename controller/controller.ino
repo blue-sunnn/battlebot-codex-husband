@@ -1,14 +1,15 @@
 // BattleBot firmware: classic ESP32 DevKit + Bluepad32 + 2x DRV8871 (wheels) + TD-8135MG servo (flipper)
 // Board: "ESP32 Dev Module" from the esp32_bluepad32 package. See CLAUDE.md Decisions.
 // Tabs: bluetooth (pairing, connect), motorHandle (motor + servo pins), movement (drive mixing),
-//       padControl (sticks), buttonControl (flipper on RT).
+//       padControl (sticks), buttonControl (flipper on RT). RB = drive boost (movement). Right stick X = proportional turn (padControl).
 #include <Bluepad32.h>
 #include <Preferences.h>
 
 // ---------- Tunables (adjust on the bench) ----------
-const uint32_t FAILSAFE_MS = 1000;     // stop everything if no controller data this long (rule: < 2 s)
 const int DEADZONE = 50;               // stick units, stick range is about -511..512
 const int DRIVE_MAX = 182;             // wheel PWM cap: 12 V motors on 4S, 182/255 x 16.8 V ~ 12 V
+// RB held = boost: wheel PWM cap goes to 255 (full battery voltage). See movement.
+const int RIGHT_TURN = 255;            // right stick turn at full sideways push (proportional below that). 255 = sharpest
 const int SERVO_REST_US = 2300;        // flipper arm down (pulse width, us). Found with servo_test, Dec 2026
 const int SERVO_UP_US = 1700;          // flipper arm up. Found with servo_test; short of any hard stop
 const int TRIGGER_DEADZONE = 30;       // RT units (0..1023): below this counts as released
@@ -25,7 +26,6 @@ const uint8_t BOOT_BTN = 0;  // DevKit BOOT button, LOW when pressed
 
 // ---------- State ----------
 ControllerPtr active = nullptr;  // the one controller we listen to
-uint32_t lastDataMs = 0;
 Preferences prefs;
 bool paired = false;
 uint8_t savedAddr[6];  // Bluetooth address of the one controller we accept
@@ -55,8 +55,10 @@ void loop() {
   uint32_t now = millis();
   checkForgetButton();
 
-  if (active && active->isConnected() && active->hasData()) lastDataMs = now;
-  bool linkOk = active && active->isConnected() && now - lastDataMs < FAILSAFE_MS;
+  // Link = Bluetooth connection, not packet age: an Xbox pad sends nothing while the
+  // inputs are held still, so a packet timeout tripped the fail-safe with RT held.
+  // Stop time on signal loss now depends on the Bluetooth timeout: measure it (< 2 s rule).
+  bool linkOk = active && active->isConnected();
 
   static bool wasOk = false;
   static uint32_t lostMs = 0;  // 0 = never lost (boot): servo stays unpowered

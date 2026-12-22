@@ -13,7 +13,6 @@ void onConnected(ControllerPtr ctl) {
     return;
   }
   active = ctl;
-  lastDataMs = millis();
   Serial.printf("Controller connected: %s\n", ctl->getModelName().c_str());
 }
 

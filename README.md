@@ -6,8 +6,7 @@ ESP32 firmware for a 1.5 kg combat robot with two drive wheels and a flipper arm
 
 | Folder | Contents |
 |---|---|
-| `controller_v2/` | Latest firmware: adds drive boost, right-stick turning and a new fail-safe |
-| `controller/` | Earlier, simpler version |
+| `controller/` | The robot's firmware |
 | `test/` | Small sketches for testing the USB link, motors and servo |
 | `docs/` | Wiring diagrams |
 
@@ -16,8 +15,8 @@ ESP32 firmware for a 1.5 kg combat robot with two drive wheels and a flipper arm
 | Input | Action |
 |---|---|
 | Left stick | Drive and turn |
-| Right stick, left/right | Extra turning; spins in place when the left stick is centred (v2 only) |
-| RB, hold | Full motor power (v2 only) |
+| Right stick, left/right | Extra turning; spins in place when the left stick is centred |
+| RB, hold | Full motor power |
 | RT | Raise the flipper: the harder the press, the higher the arm. Release to lower it |
 | BOOT button on the ESP32, hold 2 s | Forget the paired controller |
 
@@ -54,14 +53,14 @@ Diagrams: [power](docs/wiring-power.svg) and [signals](docs/wiring-signal.svg).
    https://raw.githubusercontent.com/ricardoquesada/esp32-arduino-lib-builder/master/bluepad32_files/package_esp32_bluepad32_index.json
    ```
 2. In **Boards Manager**, install **esp32_bluepad32** (we used 4.0.4).
-3. Open `controller_v2/controller_v2.ino` and select the board **ESP32 Dev Module** from that package.
+3. Open `controller/controller.ino` and select the board **ESP32 Dev Module** from that package.
 4. Upload, then put the Xbox controller in pairing mode. The robot remembers the first controller that connects and rejects others.
 
-Speed, servo and deadzone settings are at the top of the main `.ino` file.
+Speed, servo and deadzone settings are at the top of `controller.ino`.
 
 ## Safety
 
 - **Lost connection:** the wheels stop, the arm returns to rest, and the servo signal turns off 0.5 s later. Driving resumes when the controller reconnects.
-- **Detection time:** `controller/` reacts after 1 s without data, which can also trigger while the sticks are held still. `controller_v2/` waits for Bluetooth to report the disconnect. That time isn't recorded here, so measure it: the competition limit is 2 s.
+- **Detection time:** the robot stops once Bluetooth reports the disconnect. That time isn't recorded here, so measure it: the competition limit is 2 s.
 - **Flipper lock:** the arm has no arming step in software. Keep the mechanical lock on whenever you aren't using it.
 - **Testing:** lift the wheels off the ground first. The `test/` sketches have no wireless control or fail-safe.
