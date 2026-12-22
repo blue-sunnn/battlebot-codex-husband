@@ -1,14 +1,19 @@
 // Pairing and connection handling (Bluepad32).
 
 void onConnected(ControllerPtr ctl) {
-  if (active) return;  // already have one, ignore any other
+  if (active) { ctl->disconnect(); return; }  // already have one, drop any other
+  const uint8_t* addr = ctl->getProperties().btaddr;
+  if (!paired) {  // first controller ever: remember its address
+    memcpy(savedAddr, addr, 6);
+    prefs.putBytes("addr", savedAddr, 6);
+    paired = true;
+  } else if (memcmp(addr, savedAddr, 6) != 0) {  // not our controller
+    ctl->disconnect();
+    Serial.println("Rejected unknown controller");
+    return;
+  }
   active = ctl;
   lastDataMs = millis();
-  if (!paired) {  // first controller ever: remember it, close pairing
-    paired = true;
-    prefs.putBool("paired", true);
-    BP32.enableNewBluetoothConnections(false);
-  }
   Serial.printf("Controller connected: %s\n", ctl->getModelName().c_str());
 }
 
@@ -24,8 +29,7 @@ void forgetController() {
   if (active) active->disconnect();
   BP32.forgetBluetoothKeys();
   paired = false;
-  prefs.putBool("paired", false);
-  BP32.enableNewBluetoothConnections(true);
+  prefs.remove("addr");
   Serial.println("Paired controller forgotten, pairing open");
 }
 

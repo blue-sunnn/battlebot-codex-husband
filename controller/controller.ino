@@ -28,6 +28,7 @@ ControllerPtr active = nullptr;  // the one controller we listen to
 uint32_t lastDataMs = 0;
 Preferences prefs;
 bool paired = false;
+uint8_t savedAddr[6];  // Bluetooth address of the one controller we accept
 
 bool rtReleased = false;  // RT must be released once after each (re)connect before the arm moves
 
@@ -40,11 +41,12 @@ void setup() {
 
   Serial.begin(115200);
   prefs.begin("bot", false);
-  paired = prefs.getBool("paired", false);
+  paired = prefs.getBytes("addr", savedAddr, 6) == 6;
 
   BP32.setup(&onConnected, &onDisconnected);
-  // Paired before: only that controller may reconnect. Never paired: accept the first one.
-  BP32.enableNewBluetoothConnections(!paired);
+  // Scanning stays on: an Xbox controller can't reconnect without it (bench, Dec 2026).
+  // onConnected rejects any controller whose address isn't the saved one.
+  BP32.enableNewBluetoothConnections(true);
   Serial.printf("Ready. Paired controller saved: %s\n", paired ? "yes" : "no");
 }
 
